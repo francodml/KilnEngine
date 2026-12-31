@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Kiln.Render.Vulkan — Vulkan backend for Kiln.Render.
+
+    One of the Kiln.Render.<api> projects: the only place a graphics-API symbol may appear.
+    It references Kiln.Render alone.
+
+    Layering rule (docs-local/ENGINE_FROM_SCRATCH.md §12), enforced by Utils/guard-layering.ps1:
+      * No Kiln.* project may reference a game project.
+  -->
+
+  <PropertyGroup>
+<!--     <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks> -->
+    <RootNamespace>Kiln.Render.Vulkan</RootNamespace>
+    <AssemblyName>Kiln.Render.Vulkan</AssemblyName>
+    <Description>Vulkan rendering backend for Kiln.Render.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Kiln.Render\Kiln.Render.csproj" />
+  </ItemGroup>
+
+</Project>

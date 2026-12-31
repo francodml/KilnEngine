@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Kiln.Logic — the simulated world (§4, §5).
+
+    Owns the world and its entities, component stores, the change feed, entity groups,
+    the transform hierarchy, systems and the step. It references Kiln.Resources because
+    components name resources by id (a Renderable names its model).
+
+    A single-threaded library: nothing here starts a thread or takes a lock, so a headless
+    tool or a test can step the simulation synchronously on the calling thread.
+
+    Layering rule (docs-local/ENGINE_FROM_SCRATCH.md §12), enforced by Utils/guard-layering.ps1:
+      * No Kiln.* project may reference a game project.
+      * No device, window, or imaging library, and no OS-specific target framework.
+  -->
+
+  <PropertyGroup>
+<!--     <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks> -->
+    <RootNamespace>Kiln.Logic</RootNamespace>
+    <AssemblyName>Kiln.Logic</AssemblyName>
+    <Description>Engine logic layer: world, entities, components, transforms, systems.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Kiln.Resources\Kiln.Resources.csproj" />
+  </ItemGroup>
+
+  <!-- No PackageReference. See the layering rule above. -->
+
+</Project>

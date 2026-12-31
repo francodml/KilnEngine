@@ -1,0 +1,60 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Kiln.Host — the host.
+
+    Owns the window, device creation, backend selection, input capture, the threads,
+    the channels between them, the frame loop, IGame and the application lifecycle.
+    This is the only project in the engine that knows concurrency exists: every project
+    below it is a single-threaded library, which is what lets a headless tool or a
+    test step the same simulation synchronously on the calling thread.
+
+    A game never creates a window, selects a backend, or writes a frame loop. It
+    implements IGame and is handed to KilnHost.
+
+    Layering rule (docs-local/ENGINE_FROM_SCRATCH.md §12), enforced by Utils/guard-layering.ps1:
+      * No Kiln.* project may reference a game project.
+      * This project may take window and input dependencies; it must not take a
+        graphics API dependency, which belongs to a Kiln.Render.<api> backend.
+
+    It references every Kiln.Render.<api> backend it ships, only to construct and select one
+    at startup (D014). It never calls a backend: the backend is handed to RenderManager, and
+    render commands are the only seam (D071).
+
+    The Silk.NET packages below are PrivateAssets="compile" (D072): their runtime assets still
+    flow to the executable, but a game referencing this project cannot compile against them.
+  -->
+
+  <PropertyGroup>
+<!--     <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks> -->
+    <RootNamespace>Kiln.Host</RootNamespace>
+    <AssemblyName>Kiln.Host</AssemblyName>
+    <Description>Engine host: window, threads, channels, frame loop, IGame, application lifecycle.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Kiln.Core\Kiln.Core.csproj" />
+    <ProjectReference Include="..\Kiln.Logic\Kiln.Logic.csproj" />
+    <ProjectReference Include="..\Kiln.Render\Kiln.Render.csproj" />
+    <ProjectReference Include="..\Kiln.Render.OpenGL\Kiln.Render.OpenGL.csproj" />
+  </ItemGroup>
+
+  <!--
+    Windowing and input packages land here when KilnHost is written (§1, §9).
+    Deliberately empty until something uses them.
+  -->
+
+  <!-- Provisional layout; folders exist so the shape is visible before the types land. -->
+  <ItemGroup>
+    <Folder Include="Composition\" />
+    <Folder Include="Input\Binds\" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Silk.NET.Input" Version="2.23.0" PrivateAssets="compile" />
+    <PackageReference Include="Silk.NET.Windowing.Glfw" Version="2.23.0" PrivateAssets="compile" />
+  </ItemGroup>
+
+</Project>

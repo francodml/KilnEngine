@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    HelloKiln - a sample game, outside the engine.
+
+    It exercises Kiln track step 1 (D064): a game implements IGame, and a one-line entry point
+    hands it to KilnHost. It references Kiln.Host alone and takes no package: it never touches
+    a window, a device or a graphics API.
+
+    No Kiln.* project may reference this project.
+  -->
+
+  <PropertyGroup>
+<!--     <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks> -->
+    <OutputType>Exe</OutputType>
+    <RootNamespace>HelloKiln</RootNamespace>
+    <AssemblyName>HelloKiln</AssemblyName>
+    <Description>Sample game for Kiln: a window, a fixed-rate tick and a headless run.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Kiln.Host\Kiln.Host.csproj" />
+  </ItemGroup>
+
+  <!-- No PackageReference: a game never references a windowing, input or graphics library. -->
+
+</Project>

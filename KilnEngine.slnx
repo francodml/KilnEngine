@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/Samples/">
+    <Project Path="Samples/HelloKiln/HelloKiln.csproj" />
+  </Folder>
+  <Project Path="Kiln.Audio/Kiln.Audio.csproj" Id="ae05229c-cc40-4bf3-9d76-3af680451501" />
+  <Project Path="Kiln.Core/Kiln.Core.csproj" />
+  <Project Path="Kiln.Logic/Kiln.Logic.csproj" Id="08bed6b1-7caa-4259-994d-19b02b7d71e8" />
+  <Project Path="Kiln.Render.OpenGL/Kiln.Render.OpenGL.csproj" />
+  <Project Path="Kiln.Render.Vulkan/Kiln.Render.Vulkan.csproj" Id="af0a659e-b305-460e-8ce4-aa19fa989554" />
+  <Project Path="Kiln.Render/Kiln.Render.csproj" />
+  <Project Path="Kiln.Resources/Kiln.Resources.csproj" Id="6b4b82f9-3871-4ad2-bc1e-9e1dd33ae921" />
+  <Project Path="Kiln.Host/Kiln.Host.csproj" />
+</Solution>

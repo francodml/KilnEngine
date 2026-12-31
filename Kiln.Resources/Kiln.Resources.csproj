@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Kiln.Resources — resource identity and loading (§3).
+
+    Owns resource identity, the provider contract and the engine's resource types. It
+    exposes synchronous load and decode steps; it runs no loading of its own. Kiln.Host's
+    worker pool (KR-14) calls those steps, because only the host starts threads.
+
+    Layering rule (docs-local/ENGINE_FROM_SCRATCH.md §12), enforced by Utils/guard-layering.ps1:
+      * No Kiln.* project may reference a game project.
+      * No device, window, or imaging library, and no OS-specific target framework:
+        a headless tool must be able to resolve resources with no graphics device.
+  -->
+
+  <PropertyGroup>
+<!--     <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks> -->
+    <RootNamespace>Kiln.Resources</RootNamespace>
+    <AssemblyName>Kiln.Resources</AssemblyName>
+    <Description>Engine resource layer: resource identity, providers, resource types.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Kiln.Core\Kiln.Core.csproj" />
+  </ItemGroup>
+
+  <!-- No PackageReference. See the layering rule above. -->
+
+</Project>

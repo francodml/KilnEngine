@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Kiln.Core — types and logic shared across modules: math, the §1 clock types, id
+    primitives. Nothing subsystem-specific; it references no other Kiln project.
+
+    Layering rule (docs-local/ENGINE_FROM_SCRATCH.md §12), enforced by Utils/guard-layering.ps1:
+      * No Kiln.* project may reference a game project.
+      * Kiln.Core may not reference a device, window, or imaging library.
+    Headless tools must be able to use the lower layers plus a game's resource provider
+    with no graphics device present. Keep both ItemGroups below empty.
+
+    Target framework is net10.0 with no -windows suffix, deliberately: a headless
+    tool or a test must be able to step this layer on any OS. It is set once in
+    Directory.Build.props, and rule 4 of the guard rejects an OS-specific suffix
+    here whether it is declared in this file or inherited from that one.
+  -->
+
+  <PropertyGroup>
+<!--     <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks> -->
+    <RootNamespace>Kiln.Core</RootNamespace>
+    <AssemblyName>Kiln.Core</AssemblyName>
+    <Description>Engine core: math, time, id primitives shared across modules.</Description>
+  </PropertyGroup>
+
+  <!-- Intentionally empty. See the layering rule above. -->
+  <ItemGroup>
+  </ItemGroup>
+
+  <ItemGroup>
+  </ItemGroup>
+
+  <!-- Provisional layout; folders exist so the shape is visible before the types land. -->
+  <ItemGroup>
+    <Folder Include="Diagnostics\" />
+    <Folder Include="Maths\" />
+  </ItemGroup>
+
+</Project>

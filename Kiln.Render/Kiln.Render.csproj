@@ -1,0 +1,46 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Kiln.Render — describes rendering; performs none of it.
+
+    Owns render commands (the single vocabulary for everything the GPU does, Present
+    included), RenderManager (builds each frame's command list and owns the backend), the
+    IRenderBackend contract, and in time the render-side retained model: views, culling,
+    the frame packet and pass registration. It does not own the render thread (Kiln.Host
+    does) and it contains no graphics API calls — those live only in a Kiln.Render.<api>
+    backend project, the single place a GL/Vulkan/D3D symbol may appear and the only thing
+    that knows its API context.
+
+    Layering rule (docs-local/ENGINE_FROM_SCRATCH.md §12), enforced by Utils/guard-layering.ps1:
+      * No Kiln.* project may reference a game project.
+      * Only Kiln.Host, Kiln.Render.<api> and Kiln.Audio.<api> may reference a device or window library.
+  -->
+
+  <PropertyGroup>
+<!--     <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks> -->
+    <RootNamespace>Kiln.Render</RootNamespace>
+    <AssemblyName>Kiln.Render</AssemblyName>
+    <Description>Engine render layer: render commands, RenderManager, the IRenderBackend contract, views and passes.</Description>
+  </PropertyGroup>
+
+  <!--
+    Kiln.Render and Kiln.Logic never reference each other (D061): extraction lives in a bridge
+    project. Render reaches Core through Resources, because render resources are named by id.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\Kiln.Resources\Kiln.Resources.csproj" />
+  </ItemGroup>
+
+  <!-- No PackageReference. See the layering rule above. -->
+
+  <!-- Provisional layout; folders exist so the shape is visible before the types land. -->
+  <ItemGroup>
+    <Folder Include="Views\" />
+    <Folder Include="Passes\" />
+    <Folder Include="Materials\" />
+  </ItemGroup>
+
+</Project>

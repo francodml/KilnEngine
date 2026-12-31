@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Kiln.Audio — describes audio; performs none of it.
+
+    API-neutral audio facilities. Reads the world the way Kiln.Render does, by extraction
+    from the change feed. Audio API calls live only in a Kiln.Audio.<api> backend project.
+    If mixing needs a dedicated thread, Kiln.Host owns it.
+
+    Layering rule (docs-local/ENGINE_FROM_SCRATCH.md §12), enforced by Utils/guard-layering.ps1:
+      * No Kiln.* project may reference a game project.
+      * Only Kiln.Host, Kiln.Render.<api> and Kiln.Audio.<api> may reference a device library.
+  -->
+
+  <PropertyGroup>
+<!--     <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks> -->
+    <RootNamespace>Kiln.Audio</RootNamespace>
+    <AssemblyName>Kiln.Audio</AssemblyName>
+    <Description>Engine audio layer: API-neutral audio facilities and the backend contract.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Kiln.Logic\Kiln.Logic.csproj" />
+  </ItemGroup>
+
+  <!-- No PackageReference. See the layering rule above. -->
+
+</Project>
