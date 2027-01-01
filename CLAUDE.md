@@ -43,7 +43,7 @@ disagree, check the register: the code may not have caught up yet. The frame loo
   Name the generic concept and let a game give it meaning.
 - **Respect the layering in spec §12.** Graphics-API symbols appear only in `Kiln.Render.<api>`, and
   audio-API symbols only in `Kiln.Audio.<api>`. `Kiln.Logic` and `Kiln.Render` never reference each
-  other. Core, Resources, Logic, Render and Audio take no `PackageReference`.
+  other. General-purpose packages are fine in any project.
 - **Only `Kiln.Host` creates threads** (spec §2).
 - **Hold an `EntityId`, never a dense index, across a frame.** Add and remove components through
   `World`, never through `Store<T>`, and call `World.Touch<T>` after an in-place write that extraction

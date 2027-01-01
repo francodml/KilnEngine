@@ -1029,7 +1029,9 @@ Two consequences follow:
 
 Diagnostics are engine infrastructure, not debugging leftovers.
 
-- **Logging** — one factory, levelled, with console, rolling file, and in-memory ring sinks.
+- **Logging** — `ILogger` from `Microsoft.Extensions.Logging`, through one factory that the host
+  configures, with console, rolling file, and in-memory ring sinks. A logger's category is the full
+  name of the type that logs.
 - **Profiling** — hierarchical scoped timers per thread, double-buffered so the render thread
   reads last frame's tree without locking.
 - **Metrics** — named counters and gauges: draw calls, triangles, resident resources, upload queue
@@ -1077,8 +1079,7 @@ Kiln.Render.<api> ──▶ Kiln.Render          Kiln.Audio.<api> ──▶ Kiln
 
 - `Kiln.Core`, `Kiln.Resources` and `Kiln.Logic` take no device, window or imaging dependency and
   target no OS-specific framework.
-- `Kiln.Core`, `Kiln.Resources`, `Kiln.Logic`, `Kiln.Render` and `Kiln.Audio` take no
-  `PackageReference`. A missing capability is solved at the right layer.
+- General-purpose packages, such as logging, are allowed in any project.
 - Only `Kiln.Host` creates threads. The libraries below it run on the thread that calls them, and
   use workers only through the job interface (§2).
 

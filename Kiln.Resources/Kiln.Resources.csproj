@@ -27,6 +27,4 @@
     <ProjectReference Include="..\Kiln.Core\Kiln.Core.csproj" />
   </ItemGroup>
 
-  <!-- No PackageReference. See the layering rule above. -->
-
 </Project>

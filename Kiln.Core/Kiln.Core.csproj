@@ -8,7 +8,7 @@
       * No Kiln.* project may reference a game project.
       * Kiln.Core may not reference a device, window, or imaging library.
     Headless tools must be able to use the lower layers plus a game's resource provider
-    with no graphics device present. Keep both ItemGroups below empty.
+    with no graphics device present.
 
     Target framework is net10.0 with no -windows suffix, deliberately: a headless
     tool or a test must be able to step this layer on any OS. It is set once in
@@ -25,13 +25,6 @@
     <AssemblyName>Kiln.Core</AssemblyName>
     <Description>Engine core: math, time, id primitives shared across modules.</Description>
   </PropertyGroup>
-
-  <!-- Intentionally empty. See the layering rule above. -->
-  <ItemGroup>
-  </ItemGroup>
-
-  <ItemGroup>
-  </ItemGroup>
 
   <!-- Provisional layout; folders exist so the shape is visible before the types land. -->
   <ItemGroup>
