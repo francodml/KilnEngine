@@ -166,7 +166,7 @@ Three threads with exclusive ownership of their own state, plus a worker pool.
 |---|---|---|
 | **Main** | window, device sampling, wall clock, composition root | sim via input frames, the intent buffer and host control; render via present |
 | **Simulation** | world, entity stores, transform propagation, game systems | render via delta batches; workers, by forking jobs |
-| **Render** | `RenderManager`: render scene, frame draw lists, render commands, VRAM resources, backend | sim via feedback packets |
+| **Render** | `RenderManager`: render scene, frame draw lists, VRAM resources, backend | sim via feedback packets |
 | **Workers** | nothing persistent | resource decode results into the upload queue; jobs forked by the simulation |
 
 **The simulation may use the workers to finish a frame sooner.** One thread owns the world, and it
@@ -550,13 +550,13 @@ and multiplicative cost as passes are added.
 (§6), the VRAM resource manager (§8), the registered passes and the backend. Each frame it:
 
 1. **Applies** the next scene delta batch to the `RenderScene`, waiting for it if necessary.
-2. **Executes resource commands** within the upload budget, and retires releases whose frame has
+2. **Runs resource operations** within the upload budget, and retires releases whose frame has
    completed (§8, deferred release).
 3. **Builds the views** from the published camera state (main view) and from renderer-derived
    views (shadow cascades fitted to the main frustum, mirrors, offscreen targets).
 4. **Culls** the render scene once per view into the frame's draw lists (below).
-5. **Runs the passes** in registered order. Passes read the draw lists and record render commands.
-6. **Submits** the command list to the backend and presents.
+5. **Runs the passes** in registered order. Passes read the draw lists and call the backend.
+6. **Presents** through the backend.
 
 The pipeline end to end, one type per stage:
 
@@ -568,7 +568,7 @@ Renderable (World component) ─extraction─▶ SceneDelta ─▶ RenderProxy (
                                                       DrawNode (once per frame) + DrawItem (per view)
                                                             │ passes
                                                             ▼
-                                                      RenderCommands ─▶ IRenderBackend
+                                                      IRenderBackend
 ```
 
 ### Frame draw lists
@@ -734,38 +734,35 @@ recomposition is skipped when state is unchanged, and it accepts either a CPU pa
 cacheable to disk) or a GPU path (render target). A pattern-and-colour compositor is one such
 composer; the engine has no notion of "pattern".
 
-### Passes, render commands and the backend
+### Passes and the backend
 
-A pass consumes one `DrawList` (its `ViewInfo` and its stretch of items) and records render
-commands. The minimum set: depth prepass, shadow cascades, opaque, transparent, UI. Passes are
+A pass consumes one `DrawList` (its `ViewInfo` and its stretch of items) and calls the
+backend. The minimum set: depth prepass, shadow cascades, opaque, transparent, UI. Passes are
 ordered data, registered, not a hardcoded call sequence.
 
-**Render commands** are the engine's single vocabulary for everything the GPU does. A command names
-the operation (`UploadVertices`, `CreateTexture`, `CreateProgram`, `SetRenderTarget`,
-`SetViewport`, `BindMaterial`, `DrawIndexed`, `ReleaseBuffer`, …), never the API.
+**`IRenderBackend`** is the engine's single vocabulary for everything the GPU does. Each method names
+an operation (`CreateBuffer`, `CreateTexture`, `CreateProgram`, `BeginPass`, `SetViewport`,
+`DrawIndexed`, …), never the API. Each backend carries the operation out its own way: OpenGL calls GL
+straight away, and Vulkan records into a native command buffer.
 
-- **Only the render thread records commands.** The logic thread never emits them, directly or
-  through any API it calls. An immediate-mode or debug API used during a step writes into frame
-  data, and the render thread turns that data into commands.
-- **All VRAM management is commands too:** creating and destroying programs, buffers and
-  textures, uploading mesh and texture data, and releasing them. A backend never sees a resource
-  operation that did not come through the command list.
-- **Order within a frame:** resource commands (uploads, creations) run first, under the upload
-  budget (§3), then the passes' commands. A backend never sees an upload in the middle of a pass.
-
-**`IRenderBackend`** executes a command list against one API: OpenGL, Vulkan, or another. Each
-backend lives in its own `Kiln.Render.<api>` project, which is the only place that API's calls
+Each backend lives in its own `Kiln.Render.<api>` project, which is the only place that API's calls
 appear. A second backend is one more implementation of `IRenderBackend`, not a rewrite.
 
-- **Presenting is a command.** A frame's list ends with `Present`; nothing outside the command
-  list swaps buffers or touches the swap chain.
+- **Only the render thread calls the backend.** The logic thread never does, directly or through any
+  API it calls. An immediate-mode or debug API used during a step writes into frame data, and the
+  render thread turns that data into backend calls.
+- **All VRAM management goes through it too:** creating and destroying programs, buffers and
+  textures, uploading mesh and texture data, and releasing them.
+- **Order within a frame:** resource operations (uploads, creations) run first, under the upload
+  budget (§3), then the passes. A backend never sees an upload in the middle of a pass.
+- **Presenting is a backend operation.** Nothing else swaps buffers or touches the swap chain.
 - **Only the backend knows its API context.** It declares the window context it needs (API,
   default and minimum version), the host creates the window to match, constructs the backend
   with that window, and hands it to `RenderManager`, which owns it on the render thread. The
   backend takes its context there (`GL.GetApi(window)` for OpenGL). The host holds no reference
   to the backend and never calls it.
-- **`RenderManager`** (in `Kiln.Render`) builds each frame's command list and passes it to the
-  backend. It names no API.
+- **`RenderManager`** (in `Kiln.Render`) owns the backend and drives each frame through it. It names
+  no API.
 
 **The VRAM resource manager** (render thread) maps each content-keyed handle (§3) to the backend's
 GPU object. It tracks residency, schedules uploads within the budget, and owns deferred release.
@@ -789,7 +786,7 @@ void Release(MeshHandle h) {
 void RetireCompleted() {                   // step 2 of every frame (§7)
     completedFrame = backend.CompletedFrame();     // one fence or sync object per frame in flight
     while (pending.TryPeek(out var p) && p.retireAfter <= completedFrame)
-        commands.Destroy(pending.Dequeue().gpuObject);
+        backend.Destroy(pending.Dequeue().gpuObject);
 }
 ```
 
@@ -812,7 +809,7 @@ void RetireCompleted() {                   // step 2 of every frame (§7)
 - The backend knows meshes, materials, and views; it knows nothing about any game's objects.
 - Any object wrapping a device resource is constructed after device creation, never in a field
   initialiser.
-- Only the render thread records render commands.
+- Only the render thread calls `IRenderBackend`.
 - No GPU object is destroyed while a frame that may reference it is in flight.
 
 ---
@@ -1036,7 +1033,7 @@ Diagnostics are engine infrastructure, not debugging leftovers.
   reads last frame's tree without locking.
 - **Metrics** — named counters and gauges: draw calls, triangles, resident resources, upload queue
   depth, delta batch size, entities per group.
-- **Capture** — dump a frame's commands, a resource's decoded bytes, or a render target to disk, for
+- **Capture** — dump a frame's backend calls, a resource's decoded bytes, or a render target to disk, for
   debugging.
 
 The overlay presenting these is a render pass like any other and must be excludable from capture
@@ -1070,7 +1067,7 @@ Kiln.Render.<api> ──▶ Kiln.Render          Kiln.Audio.<api> ──▶ Kiln
 | `Kiln.Core` | types shared across modules: math, clock types, id primitives. Nothing subsystem-specific | any other Kiln reference |
 | `Kiln.Resources` | resource identity, providers, resource types (§3) | |
 | `Kiln.Logic` | world, entities, stores, change feed (§4); transforms (§5); systems and the frame; input frame, intents and the `Input` accessor (§9) | a reference to `Kiln.Render` |
-| `Kiln.Render` | render scene, views, passes, render commands, `RenderManager`, the `IRenderBackend` contract | a graphics-API call; a reference to `Kiln.Logic` |
+| `Kiln.Render` | render scene, views, passes, `RenderManager`, the `IRenderBackend` contract | a graphics-API call; a reference to `Kiln.Logic` |
 | `Kiln.Render.<api>` | one graphics backend. The only place a GL, Vulkan or D3D symbol appears | a reference to anything but `Kiln.Render` |
 | `Kiln.Audio` | API-neutral audio, fed from the world by extraction | an audio-API call; a reference to `Kiln.Render` |
 | `Kiln.Audio.<api>` | one audio backend. The only place an audio-API symbol appears | a reference to anything but `Kiln.Audio` |

@@ -200,7 +200,7 @@ game might use one group per region plus a global group.
 
 Pipeline, one type per stage:
 `Renderable` → extraction → `SceneDelta` → `RenderProxy` → culling → `DrawNode` + `DrawItem` →
-passes → render commands → `IRenderBackend`.
+passes → `IRenderBackend`.
 
 **`Renderable`.** The World component an entity carries to be drawn: mesh, one material per mesh
 slot, layer, flags. Logic-side; adding it registers the entity with the render scene.
@@ -242,14 +242,12 @@ world-space transform. Stored once per visible proxy-slice per frame.
 items back to front, UI in explicit order. Depth is per view, which is why the key lives on the
 item.
 
-**Pass.** Registered, ordered render work that consumes one draw list and records render commands
+**Pass.** Registered, ordered render work that consumes one draw list and calls the backend
 (depth prepass, shadows, opaque, transparent, UI, and game-registered passes).
 
-**Render commands.** The engine's single vocabulary for GPU work, including all VRAM management
-(create, upload, release). Only the render thread records them.
-
-**`IRenderBackend`.** Resolves a command list into one graphics API. One `Kiln.Render.<api>`
-project per API, and the only place that API's calls appear.
+**`IRenderBackend`.** The engine's single vocabulary for GPU work, including all VRAM management
+(create, upload, release). One `Kiln.Render.<api>` project implements it per API, and is the only
+place that API's calls appear. Only the render thread calls it.
 
 **VRAM resource manager.** The render-thread owner of GPU resources: maps handles to GPU objects,
 tracks residency, budgets uploads, and owns deferred release.

@@ -13,6 +13,7 @@ namespace Kiln.Render.Vulkan;
 /// </remarks>
 public sealed class VulkanRenderBackend : IRenderBackend
 {
+    public string Name => "Vulkan";
     public void Initialise() => throw new NotSupportedException("The Vulkan backend is not implemented yet.");
 
     public void Execute(RenderCommandList commands) => throw new NotSupportedException("The Vulkan backend is not implemented yet.");

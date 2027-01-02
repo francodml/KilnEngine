@@ -72,17 +72,17 @@ public sealed class OpenGLRenderBackend : IRenderBackend
         {
             // TO DO FRANCODML @ 2026-10-12: Modularize. This render backend has no facilities.
             // This switch statement should not grow.
-            switch (command.Kind)
+            switch (command)
             {
-                case RenderCommandKind.Clear:
-                    gl.ClearColor(command.Colour.X, command.Colour.Y, command.Colour.Z, command.Colour.W);
+                case ClearRenderCommand c:
+                    gl.ClearColor(c.Color.X, c.Color.Y, c.Color.Z, c.Color.W);
                     gl.Clear(ClearBufferMask.ColorBufferBit);
                     break;
-                case RenderCommandKind.Present:
+                case PresentRenderCommand:
                     _context!.SwapBuffers();
                     break;
                 default:
-                    throw new NotSupportedException($"The OpenGL backend does not execute {command.Kind} yet.");
+                    throw new NotSupportedException($"The OpenGL backend does not execute {command.GetType()} yet.");
             }
         }
     }

@@ -4,7 +4,7 @@ using System.Text;
 
 namespace Kiln.Render.Commands
 {
-	internal interface IRenderCommand
+	public interface IRenderCommand
 	{
 	}
 }

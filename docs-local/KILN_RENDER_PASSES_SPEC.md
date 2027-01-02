@@ -13,7 +13,7 @@ D045 to D054.
   - the pass graph;
   - views, render globals and instance data;
   - instancing;
-  - the render command vocabulary;
+  - the backend's operations;
   - the VRAM manager;
   - shaders;
   - `IRenderBackend`;
@@ -51,8 +51,8 @@ A Kiln frame:
 apply batches ─▶ resource phase ─▶ build views ─▶ cull into (view, bucket) lists
    (§6)         (uploads, composers,   (main, shadow      │ sort per bucket
                  deferred release)      cascades,         ▼
-                                        offscreen)   compiled pass graph ─▶ render commands ─▶ IRenderBackend
-                                                     (slots + constraints     (one list per frame)
+                                        offscreen)   compiled pass graph ─▶ calls on IRenderBackend
+                                                     (slots + constraints
                                                       + resource uses,
                                                       culled per frame;
                                                       extensions add and cull
@@ -90,7 +90,7 @@ What this spec decides:
 6. **Instancing.** Adjacent items in one (view, bucket) list with the same mesh, slice, material
    and program merge into one instanced draw. Each instance reads its world matrix and instance
    data from a per-frame instance buffer.
-7. **Render commands** gain the operations Part A needs:
+7. **`IRenderBackend`** gains the operations Part A needs:
    - copy and resolve, stencil state and clip planes;
    - compute dispatch, readback and queries;
    - cube and array textures, and multisample targets.
@@ -103,8 +103,8 @@ What this spec decides:
 
 | Assembly | Owns | Never contains |
 |---|---|---|
-| `Kiln.Render` | `RenderManager`; `RenderScene`; culling; `FrameDrawLists`; bucket, material-type and pass registries; pass-graph compiler; render command lists; VRAM resource manager; shader loader; `IRenderBackend` | any graphics API call, any game concept |
-| `Kiln.Render.OpenGL` | `GlRenderBackend : IRenderBackend`; GL object tables; GL state cache; fences | anything above the command list (no scene, no culling, no passes) |
+| `Kiln.Render` | `RenderManager`; `RenderScene`; culling; `FrameDrawLists`; bucket, material-type and pass registries; pass-graph compiler; VRAM resource manager; shader loader; `IRenderBackend` | any graphics API call, any game concept |
+| `Kiln.Render.OpenGL` | `GlRenderBackend : IRenderBackend`; GL object tables; GL state cache; fences | anything above `IRenderBackend` (no scene, no culling, no passes) |
 | a game's rendering assembly | registrations (buckets, material types, passes, globals, instance layouts, shaders as files); pass extensions; the material classifier; `IGroupProxy` for imposters | GL calls, render-scene mutation, handles to GPU objects |
 
 `Kiln.Render.OpenGL` references `Kiln.Render` (KR-17).
@@ -421,13 +421,13 @@ batch.Stream(StreamId<T> id).Append(in T item);
   resident, `RenderScene.Apply` keeps drawing the proxy's previous mesh and materials. It switches
   when every new handle is resident. A proxy is never drawn half-built.
 
-## A9. Render commands
+## A9. Backend operations
 
-Render commands are recorded into a `RenderCommandList`. The list is a pooled arena of fixed-size,
-blittable 64-byte records (op plus payload), with a side arena for constant bytes. Steady state
-allocates nothing. The full vocabulary:
+`Kiln.Render` drives the GPU by calling methods on `IRenderBackend` (A12). Each backend decides how
+to carry a call out: OpenGL calls GL straight away, and Vulkan records into a native command buffer.
+`Kiln.Render` keeps no command list of its own. The full set of operations:
 
-| Group | Commands |
+| Group | Operations |
 |---|---|
 | Resources (resource phase only) | `CreateBuffer`, `UploadBuffer`, `CreateTexture` (2D, array, cube; mips; samples), `UploadTexture`, `GenerateMips`, `CreateSampler`, `CreateProgram`, `CreateRenderTarget`, `UpdateBufferRange`, `Destroy*` |
 | Passes | `BeginPass(target set, load/store ops, clears)`, `EndPass`, `SetViewport`, `SetScissor`, `SetStencilReference`, `SetClipPlane` |
@@ -438,9 +438,9 @@ allocates nothing. The full vocabulary:
 | Queries | `Timestamp(label)`, `BeginOcclusionQuery(id)`, `EndOcclusionQuery(id)` |
 | Debug | `PushMarker(name)`, `PopMarker` |
 
-- **Order within a frame:** resource commands, then pass commands (spec §8). A backend never sees
+- **Order within a frame:** resource operations, then pass operations (spec §8). A backend never sees
   a resource creation inside a pass.
-- **Handles, not GPU objects.** Commands name `MeshHandle`, `TextureHandle`, `RenderTargetHandle`,
+- **Handles, not GPU objects.** Operations name `MeshHandle`, `TextureHandle`, `RenderTargetHandle`,
   `ShaderProgramId` and the VRAM manager's buffer ids. The backend maps them to native objects.
 - **Readbacks complete later.** A readback is delivered after its frame's completion signal.
   `TryTakeReadback` returns it then. The render thread never waits for the GPU.
@@ -492,7 +492,7 @@ These rules restate spec §3 and §8, plus what Part A needs:
   slices across frames, and a handle becomes resident only when its last slice is done.
 - **Staging.** Each backend keeps a persistently mapped upload ring per frame in flight.
 - **Composers (spec §8, `ITextureComposer`).** A composer runs in the resource phase. Its GPU
-  path records into a `CommandRecorder` restricted to transfer, draw-to-target and compute.
+  path uses a `CommandRecorder` restricted to transfer, draw-to-target and compute.
 - **Deferred release (spec §8).** `Release` bumps the generation now. The GPU object is destroyed
   after the frame index it was retired at has completed. Transient graph resources and frame
   arenas return to their pools on the same signal.
@@ -505,7 +505,7 @@ public interface IRenderBackend : IDisposable
     RenderBackendCaps Caps { get; }        // limits, features (bindless, base instance, a2c, compute)
     int  FramesInFlight { get; }
     long CompletedFrame();                 // polls fences; never blocks
-    void Execute(RenderCommandList commands, in FrameSubmitInfo frame); // resource phase + passes
+    // the operations of A9, one method each: CreateBuffer, BeginPass, SetViewport, Draw, ...
     void Present();
     bool TryReadback(ReadbackToken token, out ReadOnlySpan<byte> bytes);
 }
@@ -514,7 +514,7 @@ public interface IRenderBackend : IDisposable
 - The backend owns native object tables indexed by the VRAM manager's ids, a state cache that
   elides redundant binds, and the frame's completion objects.
 - The backend derives barriers from `BeginPass` load/store ops and from transfer and compute
-  commands.
+  operations.
 - The backend knows nothing about buckets, passes or views (spec §8 invariant).
 
 ## A13. `Kiln.Render.OpenGL`
@@ -536,8 +536,7 @@ Kiln's host opens a GL 4.5 context, so the backend can rely on these:
 | Clip planes | `gl_ClipDistance[0]` plus `glEnable(GL_CLIP_DISTANCE0)` |
 | Debug | `GL_KHR_debug` markers and an error callback in debug builds |
 
-The GL backend is single-threaded on the render thread. Command lists may be built in parallel
-per pass, but they execute serially.
+The GL backend is single-threaded on the render thread, and passes run serially on it.
 
 ## A14. Instancing
 
@@ -562,8 +561,8 @@ per pass, but they execute serially.
 - Every executed pass is wrapped in a debug marker and a timestamp pair automatically. CPU record
   time and GPU time are reported per pass name.
 - Skips are counted per pass and per reason.
-- Frame capture records the command list and the backbuffer. It can also target any graph
-  resource by name.
+- Frame capture records the calls made to the backend, through an `IRenderBackend` that wraps the
+  real one, and the backbuffer. It can also target any graph resource by name.
 
 ## A16. Type reference
 
@@ -816,7 +815,7 @@ public readonly ref struct PassFrameContext
     public bool IsEmpty(BucketId bucket);              // empty in every view this pass runs for
 }
 
-// Pass-phase commands (A9). Resource commands are not available here; uploads go through
+// Pass-phase operations (A9), forwarded to the backend. Resource operations are not available here; uploads go through
 // PassRecordContext.Resources and apply in the next frame's resource phase.
 public ref struct CommandRecorder
 {
@@ -891,8 +890,6 @@ public readonly record struct TextureDesc(TextureDimension Dimension, int Width,
     PixelFormat Format, int Mips = 1, int Layers = 1);
 ```
 
-`RenderCommandList` is Kiln-internal. A9 describes its contract: fixed 64-byte records plus a
-constant arena, pooled per frame in flight. Its record layout is not part of the API.
 `IGroupProxy` belongs to KR-15 and is not specified here.
 
 ```csharp
@@ -924,7 +921,7 @@ Each step has a gate tested inside Kiln with a synthetic scene.
 
 | Step | Delivers | Gate |
 |---|---|---|
-| K1 | `RenderCommandList`, `IRenderBackend`, `GlRenderBackend` (resources, passes, draws, fences); `Kiln.Render.OpenGL` → `Kiln.Render` reference | a triangle and a textured mesh drawn only through commands; zero GL calls outside `Kiln.Render.OpenGL` |
+| K1 | `IRenderBackend`, `GlRenderBackend` (resources, passes, draws, fences); `Kiln.Render.OpenGL` → `Kiln.Render` reference | a triangle and a textured mesh drawn only through `IRenderBackend`; zero GL calls outside `Kiln.Render.OpenGL` |
 | K2 | VRAM manager: handles, generations, budgeted uploads, deferred release, residency-gated swaps | release-while-in-flight test; upload budget held under a synthetic burst |
 | K3 | `RenderScene`, culling, buckets and sort modes, `FrameDrawLists` with (view, bucket) stretches | allocation-free steady state; stable `OrderKey` ordering test |
 | K4 | registries, material types and classifier, pass compiler, engine passes (`shadowDepth`, `opaque`, `transparent`, `present`), shader loader with includes and reflection | compile errors for cycles and missing producers; a shadowed scene renders |
@@ -973,7 +970,7 @@ Each is made in its own reviewed change, not by this document.
 | KR-32 | Per-view LOD selection from a mesh LOD table | — |
 | KR-33 | Residency-gated mesh and material swaps (A8) | K2 |
 
-**KR-18** is answered by A2–A6. **KR-17's** command list is extended by A9.
+**KR-18** is answered by A2–A6. **KR-17's** backend operations are extended by A9.
 
 ## C3. Decision inputs
 

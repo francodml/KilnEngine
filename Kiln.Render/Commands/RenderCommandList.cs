@@ -30,14 +30,14 @@ public readonly record struct RenderCommand(RenderCommandKind Kind, Vector4 Colo
 /// </remarks>
 public sealed class RenderCommandList
 {
-    readonly List<RenderCommand> _commands = [];
+    readonly List<IRenderCommand> _commands = [];
 
     /// <summary>The recorded commands, valid until the next <see cref="Reset"/>.</summary>
-    public ReadOnlySpan<RenderCommand> Commands => System.Runtime.InteropServices.CollectionsMarshal.AsSpan(_commands);
+    public ReadOnlySpan<IRenderCommand> Commands => System.Runtime.InteropServices.CollectionsMarshal.AsSpan(_commands);
 
-    public void Clear(Vector4 colour) => _commands.Add(new RenderCommand(RenderCommandKind.Clear, colour));
+    public void Clear(Vector4 colour) => _commands.Add(new ClearRenderCommand(colour));
 
-    public void Present() => _commands.Add(new RenderCommand(RenderCommandKind.Present, default));
+    public void Present() => _commands.Add(new PresentRenderCommand());
 
     /// <summary>Empties the list for the next frame, keeping its storage.</summary>
     public void Reset() => _commands.Clear();
