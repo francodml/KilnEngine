@@ -24,13 +24,12 @@ namespace Kiln.Render.OpenGL;
 /// </remarks>
 public sealed class OpenGLRenderBackend : IRenderBackend
 {
-	/// <summary>The name the host selects this backend by (D014).</summary>
-	// TO DO FRANCODML @ 2026-10-12: Move this to IRenderBackend
-	public const string Name = "opengl";
+    /// <summary>The name the host selects this backend by (D014).</summary>
+    public string Name => "opengl";
 
 	/// <summary>The context version used when a game requests none (D073). Enough to clear and present.</summary>
 	// TO DO FRANCODML @ 2026-10-12: Move this to IRenderBackend
-	public const int DefaultMajor = 3, DefaultMinor = 3;
+	public const int DefaultMajor = 4, DefaultMinor = 5;
 
 	/// <summary>The oldest context version this backend runs on (D073): core profile only.</summary>
 	// TO DO FRANCODML @ 2026-10-12: Move this to IRenderBackend

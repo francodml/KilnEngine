@@ -23,4 +23,6 @@ public interface IRenderBackend : IDisposable
     void Initialise();
 
     void Execute(RenderCommandList commands);
+
+    public string Name { get; }
 }

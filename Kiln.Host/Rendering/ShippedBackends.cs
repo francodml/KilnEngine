@@ -34,14 +34,15 @@ internal sealed record ShippedBackend(
 /* 
  * TO DO FRANCODML @ 2026-10-12: IMPORTANT - Compile this list at build time as part of some form of module manifest.
  * This shouldn't be hardcoded like this. Either it gets compiled or it gets inferred at runtime through reflection.
- * Particularly this hould be a Kiln.Render concern, the RenderManager knows what backends exist, the Host merely requests one.
+ * Particularly this could be a Kiln.Render concern, the RenderManager knows what backends exist, the Host merely requests one.
 */
 internal static class ShippedBackends
 {
     static readonly ShippedBackend[] All =
     [
         new(
-            OpenGLRenderBackend.Name,
+            // OpenGLRenderBackend.Name,
+            "opengl",
             OpenGLRenderBackend.DefaultMajor, OpenGLRenderBackend.DefaultMinor,
             OpenGLRenderBackend.MinimumMajor, OpenGLRenderBackend.MinimumMinor,
             OpenGLRenderBackend.WindowApi,
