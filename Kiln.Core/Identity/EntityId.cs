@@ -15,5 +15,5 @@ public readonly record struct EntityId(uint Index, uint Generation)
 
     public bool IsNone => Generation == 0;
 
-    public override string ToString() => IsNone ? "Entity(none)" : $"Entity({Index}v{Generation})";
+    public override string ToString() => IsNone ? "Entity(None)" : $"Entity(id:{Index}:gen:{Generation})";
 }
